@@ -1,0 +1,33 @@
+node_modules/
+dist/
+work/
+outputs/
+.DS_Store
+.vercel/
+.env
+.env.*
+.npmrc
+*.app/
+*.dmg
+*.pkg
+*.zip
+*.csv
+*Backup*.json
+*backup*.json
+Before Import.json
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+*.leveldb/
+Local Storage/
+Session Storage/
+IndexedDB/
+Cookies
+*.local
+*.sqlite*
+*.leveldb
+
+dist-web/

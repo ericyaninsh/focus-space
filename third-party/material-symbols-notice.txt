@@ -1,0 +1,8 @@
+Material Symbols by Google
+https://github.com/google/material-design-icons
+Licensed under the Apache License, Version 2.0 (material-symbols-apache-2.0.txt).
+
+Focus Space uses adapted outlines from eco, close, check_circle, pause_circle,
+play_circle, refresh, skip_next, edit_note and tune. The app's SVG copies adjust
+sizing, coordinate systems, clipping and colours. The macOS and PWA app icons
+also incorporate an adapted eco symbol in a Focus Space composition.

@@ -1,0 +1,27 @@
+@font-face {
+  font-family: "Focus Space Noto CJK";
+  src: url("/assets/NotoSansSC-Variable.ttf") format("truetype");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 100 900;
+  unicode-range: U+2E80-FFFF, U+20000-3134F;
+}
+:root:lang(zh-CN) {
+  font-family: "Noto Sans SC Variable", "Focus Space Noto CJK", "Inter Variable", system-ui, sans-serif;
+}
+
+/* Keep the daily totals in view in the standard desktop window. */
+@media (min-width: 541px) and (max-height: 905px) {
+  .site { padding-block: 16px; }
+  .workspace { min-height: 0; padding-block: 20px; }
+  .modes, .timer-ring, .timer-actions { margin-top: 22px; }
+  .daily { padding-top: 20px; }
+}
+
+:root:not(:lang(zh-CN)) .task input {
+  font-family: "Inter Variable", "Focus Space Noto CJK", system-ui, sans-serif;
+}
+
+:root:not(:lang(zh-CN)) :is(.insights, .category-manager, .task-row) {
+  font-family: "Inter Variable", "Focus Space Noto CJK", system-ui, sans-serif;
+}

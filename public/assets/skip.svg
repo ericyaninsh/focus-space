@@ -1,0 +1,11 @@
+<!-- Adapted from Google Material Symbols (skip_next), Apache-2.0. See third-party notices. -->
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Container" clip-path="url(#clip0_0_12)">
+<path id="Icon" d="M13.75 15V5H15.4167V15H13.75ZM4.58333 15V5L12.0833 10L4.58333 15ZM6.25 10V10V10V10ZM6.25 11.875L9.08333 10L6.25 8.125V11.875Z" fill="#5B6058"/>
+</g>
+<defs>
+<clipPath id="clip0_0_12">
+<rect width="20" height="20" fill="white"/>
+</clipPath>
+</defs>
+</svg>

@@ -1,0 +1,66 @@
+.compact-popover {
+  min-width: 0;
+  padding: 12px 14px 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--paper);
+  color: var(--ink);
+}
+.compact-header { align-self: stretch; display: flex; align-items: center; justify-content: space-between; }
+.compact-header .brand { font-size: 14px; gap: 6px; }
+.compact-header .icon-button { width: 34px; height: 34px; background: transparent; border-color: transparent; }
+.compact-header .icon-button:hover { background: var(--sage); }
+.compact-popover .modes { margin-top: 7px; padding: 3px; }
+.compact-popover .modes button { min-width: 86px; min-height: 28px; padding-inline: 10px; font-size: 13px; }
+.compact-popover .timer-ring { width: 153px; height: 153px; margin-top: 12px; }
+.compact-popover .ring-scale { transform: scale(.55); }
+.compact-popover .ring-text { gap: 3px; }
+.compact-popover .digits { font-size: 36px; line-height: 40px; letter-spacing: -.7px; }
+.compact-popover .ring-heading { font-size: 9px; }
+.compact-popover .timer-status { font-size: 12px; }
+.compact-controls { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.compact-controls .icon-button { width: 36px; height: 36px; }
+.compact-controls .stop-icon { width: 11px; height: 11px; border: 1.5px solid var(--muted); border-radius: 2px; }
+.compact-controls .timer-primary { min-width: 126px; height: 36px; padding-inline: 8px; font-size: 13px; }
+.compact-links { align-self: stretch; display: grid; gap: 2px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+.compact-links button { text-align: left; border: 0; background: transparent; padding: 5px 8px; border-radius: 7px; font-size: 12px; color: var(--muted); min-height: 29px; }
+.compact-links button:hover { background: var(--sage); color: var(--ink); }
+.compact-popover .confirm { width: calc(100% - 20px); padding: 13px; }
+.compact-popover .confirm h2 { font-size: 16px; }
+.compact-popover .confirm p { font-size: 12px; line-height: 1.5; }
+.compact-popover .confirm .dialog-actions button { min-height: 34px; font-size: 12px; padding-inline: 11px; }
+
+.compact-mini {
+  min-height: 82px;
+  display: grid;
+  grid-template-columns: 1fr 36px 26px;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px 9px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-app-region: drag;
+}
+.compact-mini .mini-reading {
+  min-width: 0; padding: 0; border: 0; background: transparent; text-align: start; border-radius: 5px;
+  -webkit-app-region: no-drag;
+}
+.compact-mini .mini-reading:hover .digits { color: var(--green); }
+.compact-mini.break-mode .mini-reading:hover .digits { color: var(--blue); }
+.compact-mini .mini-reading .eyebrow, .compact-mini .mini-reading .digits { display: block; }
+.compact-mini .eyebrow { font-size: 9px; line-height: 12px; }
+.compact-mini .digits { margin-top: 1px; font-size: 29px; line-height: 31px; letter-spacing: -.6px; }
+.compact-mini progress {
+  display: block; width: 100%; height: 3px; margin-top: 6px;
+  appearance: none; border: 0; color: var(--green);
+}
+.compact-mini progress::-webkit-progress-bar { background: var(--track); border-radius: 6px; }
+.compact-mini progress::-webkit-progress-value { background: currentColor; border-radius: 6px; }
+.compact-mini.break-mode progress { color: var(--blue); }
+.compact-mini .icon-button { width: 36px; height: 36px; -webkit-app-region: no-drag; }
+.compact-mini .icon-button:not(.mini-close) { background: var(--green); border-color: var(--green); }
+.compact-mini.break-mode .icon-button:not(.mini-close) { background: var(--blue); border-color: var(--blue); }
+.compact-mini .icon-button:not(.mini-close):hover { opacity: .87; }
+.compact-mini .mini-close { width: 26px; height: 26px; background: transparent; border-color: transparent; }
+.compact-mini .mini-close:hover { background: var(--sage); }
