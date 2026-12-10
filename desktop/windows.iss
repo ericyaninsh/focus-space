@@ -34,7 +34,7 @@ Name: "simplifiedchinese"; MessagesFile: "compiler:Languages\ChineseSimplified.i
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\Focus Space"; Filename: "{app}\Focus Space.exe"; AppUserModelID: "app.focusspace.desktop"; AppUserModelToastActivatorCLSID: "{6ad527e1-8311-4fa6-85ed-c25806376dbc}"
+Name: "{userprograms}\Focus Space"; Filename: "{app}\Focus Space.exe"; AppUserModelID: "app.focusspace.desktop"; AppUserModelToastActivatorCLSID: "6ad527e1-8311-4fa6-85ed-c25806376dbc"
 
 [Run]
 Filename: "{app}\Focus Space.exe"; Description: "{cm:LaunchProgram,Focus Space}"; Flags: nowait postinstall skipifsilent
