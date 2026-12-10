@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { WebInstall } from './web-install';
 import type { Category } from './categories';
 import { sessionsCsv } from './csv';
 import { categoryName } from './insight-fields';
@@ -73,11 +74,7 @@ export function DataPanel({ data, onRestored }: { data: Data; onRestored(): void
         return result === true;
       }, t.restored);
     }} />}
-    {!native && document.querySelector('link[rel="manifest"]') && <details className="web-install-help">
-      <summary>{t.installHelp}</summary>
-      <p>{t.installInstructions}</p>
-      <p>{t.offlineHelp}</p>
-    </details>}
+    {!native && document.querySelector('link[rel="manifest"]') && <WebInstall language={data.language} />}
     {running && <small>{t.busy}</small>}
     <p role="status">{busy ? t.working : message}</p>
   </section>;

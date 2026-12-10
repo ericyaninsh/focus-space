@@ -8,11 +8,16 @@ const { mkdirSync, readFileSync, renameSync, writeFileSync } = require('node:fs'
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
+const mac = process.platform === 'darwin';
 const origin = 'focus-space://app';
 const home = origin + '/';
 const webRoot = path.join(__dirname, 'web');
 const maxBackupBytes = 20 * 1024 * 1024;
 app.setName('Focus Space');
+if (process.platform === 'win32') {
+  app.setAppUserModelId('app.focusspace.desktop');
+  app.setToastActivatorCLSID('6ad527e1-8311-4fa6-85ed-c25806376dbc');
+}
 const profileOverride = app.commandLine.getSwitchValue('user-data-dir');
 const profile = path.isAbsolute(profileOverride) ? profileOverride : path.join(app.getPath('appData'), 'Focus Space');
 mkdirSync(profile, { recursive: true, mode: 0o700 });
@@ -109,6 +114,7 @@ function makeWindow(surface, options) {
   const url = surface === 'main' ? home : home + '?surface=' + surface;
   const target = new BrowserWindow({
     title: 'Focus Space', backgroundColor: '#f7f6f0', show: false,
+    ...(mac ? {} : { icon: path.join(__dirname, 'app-icon.png') }),
     ...options,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -151,7 +157,7 @@ function createWindow() {
   });
   window.once('ready-to-show', () => {
     loadedMain = true;
-    const login = !profileOverride && app.getLoginItemSettings().wasOpenedAtLogin;
+    const login = mac && !profileOverride && app.getLoginItemSettings().wasOpenedAtLogin;
     if (!experience.get().prefs.menuOnly && !login) window.show();
     ownerVisibility();
   });
@@ -175,7 +181,8 @@ function createWindow() {
     saveBounds();
     if (!quitting) {
       event.preventDefault();
-      if (experience.get().prefs.keepRunning) window.hide();
+      const { keepRunning, menuBar } = experience.get().prefs;
+      if (keepRunning && (mac || menuBar)) window.hide();
       else setImmediate(() => app.quit());
     }
   });
@@ -275,16 +282,16 @@ function updateMenu() {
     { label: 'Focus Space', submenu: [
       { role: 'about', label: language === 'en' ? 'About Focus Space' : '关于 Focus Space' },
       { type: 'separator' },
-      { label: t.settings, accelerator: 'Command+,', click: openSettings },
+      { label: t.settings, accelerator: 'CommandOrControl+,', click: openSettings },
       { type: 'separator' },
-      { role: 'hide', label: language === 'en' ? 'Hide Focus Space' : '隐藏 Focus Space' },
+      ...(mac ? [{ role: 'hide', label: language === 'en' ? 'Hide Focus Space' : '隐藏 Focus Space' },
       { role: 'hideOthers', label: language === 'en' ? 'Hide Others' : '隐藏其他应用' },
-      { role: 'unhide', label: language === 'en' ? 'Show All' : '全部显示' },
+      { role: 'unhide', label: language === 'en' ? 'Show All' : '全部显示' }] : []),
       { type: 'separator' },
-      { label: t.quit, accelerator: 'Command+Q', click: () => app.quit() },
+      { label: t.quit, accelerator: 'CommandOrControl+Q', click: () => app.quit() },
     ] },
     { label: t.file, submenu: [
-      { label: t.show, accelerator: 'Command+0', click: showWindow },
+      { label: t.show, accelerator: 'CommandOrControl+0', click: showWindow },
       { type: 'separator' },
       { label: t.import, click: () => void transferFile('import') },
       { label: t.export, click: () => void transferFile('export') },
@@ -298,9 +305,10 @@ function updateMenu() {
       { role: 'paste', label: zh ? '粘贴' : 'Paste' }, { role: 'selectAll', label: zh ? '全选' : 'Select All' },
     ] },
     { label: zh ? '窗口' : 'Window', submenu: [
-      { role: 'minimize', label: zh ? '最小化' : 'Minimise' }, { role: 'zoom', label: zh ? '缩放' : 'Zoom' },
+      { role: 'minimize', label: zh ? '最小化' : 'Minimise' },
+      ...(mac ? [{ role: 'zoom', label: zh ? '缩放' : 'Zoom' }] : []),
       { role: 'togglefullscreen', label: zh ? '切换全屏' : 'Toggle Full Screen' },
-      { type: 'separator' }, { role: 'front', label: zh ? '全部置于前台' : 'Bring All to Front' },
+      { type: 'separator' }, ...(mac ? [{ role: 'front', label: zh ? '全部置于前台' : 'Bring All to Front' }] : []),
     ] },
   ]));
 }
@@ -358,7 +366,7 @@ if (!app.requestSingleInstanceLock()) {
       changed(state) {
         surfaces.preferences(state);
         send(window, 'focus-space:preferences', state);
-        if (state.prefs.menuOnly !== dockHidden) {
+        if (mac && state.prefs.menuOnly !== dockHidden) {
           dockHidden = state.prefs.menuOnly;
           if (dockHidden) app.dock.hide();
           else void app.dock.show().catch(error => console.error('Could not restore the Dock icon.', error));

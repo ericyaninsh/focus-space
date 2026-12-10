@@ -3,12 +3,14 @@ import type { DesktopProblem, Preferences, Shortcut } from './desktop';
 import type { Locale } from './locale';
 
 const toggles = ['menuBar', 'keepRunning', 'mini', 'menuOnly', 'login', 'hotkeys'] as const;
+const windows = window.focusSpaceDesktop?.platform === 'win32';
+const visibleToggles = windows ? toggles.filter(key => key !== 'menuOnly' && key !== 'login') : toggles;
 const shortcuts: { action: Shortcut; label: 'hotkeyTimer' | 'hotkeyWindow' | 'hotkeyMini' }[] = [
   { action: 'timer', label: 'hotkeyTimer' }, { action: 'window', label: 'hotkeyWindow' }, { action: 'mini', label: 'hotkeyMini' },
 ];
 
 function showShortcut(value: string) {
-  return value.replace('Control+Alt+', '⌃⌥').replace('Shift+', '⇧');
+  return windows ? value.replace(/^Control/, 'Ctrl') : value.replace('Control+Alt+', '⌃⌥').replace('Shift+', '⇧');
 }
 
 export function DesktopSettings({ t, value, change, error }: {
@@ -16,13 +18,13 @@ export function DesktopSettings({ t, value, change, error }: {
 }) {
   return <section className="settings-section desktop-settings">
     <h3 className="eyebrow">{t.desktopExperience}</h3>
-    {toggles.map(key => <Switch key={key} label={t[key]} hint={t[`${key}Hint`]} value={value[key]}
-      disabled={key === 'menuBar' && value.menuOnly} tap={() => change({
+    {visibleToggles.map(key => <Switch key={key} label={windows && key === 'menuBar' ? t.systemTray : t[key]} hint={windows && key === 'keepRunning' ? t.winKeepRunningHint : t[`${key}Hint`]} value={value[key]}
+      disabled={(key === 'menuBar' && value.menuOnly) || (windows && key === 'keepRunning' && !value.menuBar)} tap={() => change({
         ...value, [key]: !value[key],
         ...(key === 'menuOnly' && !value.menuOnly ? { menuBar: true } : {}),
       })} />)}
     {value.hotkeys && <div className="shortcut-fields">
-      <p id="shortcut-hint">{t.shortcutHint}</p>
+      <p id="shortcut-hint">{windows ? t.winShortcutHint : t.shortcutHint}</p>
       {shortcuts.map(({ action, label }) => <label className="custom-field" key={action}>
         {t[label]}
         <input readOnly value={showShortcut(value.keys[action])} aria-describedby="shortcut-hint"

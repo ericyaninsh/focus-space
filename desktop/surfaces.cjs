@@ -2,6 +2,8 @@ const { BrowserWindow, Menu, nativeImage, screen, Tray } = require('electron');
 const path = require('node:path');
 const { readFileSync, renameSync, writeFileSync } = require('node:fs');
 
+const mac = process.platform === 'darwin';
+const panelOptions = mac ? { type: 'panel' } : {};
 const miniSize = { width: 222, height: 82 };
 const initialSize = { width: 306, height: 432 };
 const trayImages = {};
@@ -55,7 +57,12 @@ function createSurfaces({ makeWindow, send, controls, profile }) {
       ? Math.max(0, Math.min(timer.remaining, timer.deadline - Date.now())) : timer?.remaining;
     const title = active ? clock(remaining) : '';
     if (icon !== lastIcon) { tray.setImage(trayImages[icon]); lastIcon = icon; }
-    if (title !== lastTitle) { tray.setTitle(title, { fontType: 'monospacedDigit' }); lastTitle = title; }
+    if (title !== lastTitle) {
+      if (mac) tray.setTitle(title, { fontType: 'monospacedDigit' });
+      lastTitle = title;
+    }
+    const label = controls.labels().open;
+    tray.setToolTip(mac || !title ? label : label + ' · ' + title);
     if (timer?.status === 'running' && remaining > 0) {
       refresh = setTimeout(drawTray, (remaining % 1000 || 1000) + 5);
     }
@@ -85,7 +92,7 @@ function createSurfaces({ makeWindow, send, controls, profile }) {
       if (!popup) {
         popup = makeWindow('popover', {
           ...popoverBounds(anchor), frame: false, resizable: false, minimizable: false, maximizable: false,
-          fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, type: 'panel',
+          fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, ...panelOptions,
         });
         popup.on('blur', () => { if (popup?.isVisible()) closePopup(true); });
         popup.on('closed', () => { popup = undefined; popupSize = initialSize; });
@@ -116,17 +123,16 @@ function createSurfaces({ makeWindow, send, controls, profile }) {
     }
     if (tray) return;
     for (const kind of ['Timer', 'Pause', 'Rest']) {
-      const image = nativeImage.createFromPath(path.join(__dirname, 'status-icons', kind + 'Template.png'));
-      image.setTemplateImage(true);
-      trayImages[kind] = image;
+      const image = nativeImage.createFromPath(mac ? path.join(__dirname, 'status-icons', kind + 'Template.png') : path.join(__dirname, 'app-icon.png'));
+      if (mac) image.setTemplateImage(true);
+      trayImages[kind] = mac ? image : image.resize({ width: 24 });
     }
     tray = new Tray(trayImages.Timer);
-    tray.setIgnoreDoubleClickEvents(true);
+    if (mac) tray.setIgnoreDoubleClickEvents(true);
     tray.on('click', (_event, bounds) => togglePopup(bounds));
     tray.on('right-click', () => { closePopup(); nativeMenu(); });
     lastIcon = lastTitle = undefined;
     drawTray();
-    tray.setToolTip(controls.labels().open);
   }
 
   function placeMini(position) {
@@ -175,11 +181,11 @@ function createSurfaces({ makeWindow, send, controls, profile }) {
     try { position = JSON.parse(readFileSync(miniFile, 'utf8')); } catch {}
     mini = makeWindow('mini', {
       ...placeMini(position), frame: false, resizable: false, minimizable: false, maximizable: false,
-      fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, focusable: false, acceptFirstMouse: true, type: 'panel',
+      fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, focusable: false, ...(mac ? { acceptFirstMouse: true } : {}), ...panelOptions,
     });
     const target = mini;
     target.setAlwaysOnTop(true, 'floating');
-    target.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+    if (mac) target.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     target.once('ready-to-show', () => {
       if (mini !== target || target.isDestroyed()) return;
       miniReady = true;
@@ -216,7 +222,6 @@ function createSurfaces({ makeWindow, send, controls, profile }) {
     update(projection) {
       current = projection;
       drawTray();
-      tray?.setToolTip(controls.labels().open);
       send(popup, 'focus-space:projection', current);
       send(mini, 'focus-space:projection', current);
     },

@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
 
-const bundle = path.resolve(process.env.FOCUS_SPACE_TEST_APP || 'outputs/Focus Space 1.2.2/Focus Space.app');
+const bundle = path.resolve(process.env.FOCUS_SPACE_TEST_APP || 'outputs/Focus Space 1.3.0/Focus Space.app');
 const storage = 'focus-space.v1';
 const hotkey = 'Control+Alt+Shift+B';
 

@@ -1,5 +1,7 @@
 export const en = {
   desktopExperience: 'Desktop experience', menuBar: 'Show timer in menu bar',
+  systemTray: 'Show timer in system tray', winKeepRunningHint: 'Keep the system tray enabled to run after closing the window.',
+  winShortcutHint: 'Press Ctrl and Alt with a letter. Shift is optional.',
   menuBarHint: 'Keep the icon and quick controls available while you work.',
   keepRunning: 'Keep running when window is closed', keepRunningHint: 'Closing the window leaves Focus Space running in the background.',
   mini: 'Floating mini timer', miniHint: 'Show the mini timer when the main window is in the background or minimised.',
@@ -34,6 +36,7 @@ export const en = {
   autoBreak: 'Auto-start breaks', autoFocus: 'Auto-start focus sessions',
   sound: 'Sound notifications', desktop: 'Desktop notifications',
   granted: 'Permission: Allowed', denied: 'Permission: Blocked', default: 'Permission: Not requested',
+  winNotificationHint: 'Allow Focus Space in Windows Settings → System → Notifications.',
   macNotificationHint: 'Allow alerts in macOS System Settings → Notifications.',
   unsupported: 'Desktop notifications are unavailable in this browser.',
   save: 'Save', cancel: 'Cancel', keep: 'Keep focusing',
@@ -50,6 +53,8 @@ type Copy = typeof en;
 
 const zh: Copy = {
   desktopExperience: '桌面体验', menuBar: '在菜单栏显示计时器',
+  systemTray: '在系统托盘显示计时器', winKeepRunningHint: '开启系统托盘后，关闭窗口仍可在后台计时。',
+  winShortcutHint: '按下 Ctrl 和 Alt，再按一个字母键。可同时按 Shift。',
   menuBarHint: '工作时可随时使用菜单栏图标和快捷控制。',
   keepRunning: '关闭窗口后继续计时', keepRunningHint: '关闭窗口后，Focus Space 会继续在后台运行。',
   mini: '悬浮计时器', miniHint: '主窗口切到后台或最小化时显示悬浮计时器。',
@@ -82,6 +87,7 @@ const zh: Copy = {
   automation: '自动化', notifications: '通知提醒',
   autoBreak: '自动开始休息', autoFocus: '自动开始专注', sound: '提示音', desktop: '桌面通知',
   granted: '通知权限：已允许', denied: '通知权限：已拒绝', default: '通知权限：未请求',
+  winNotificationHint: '请在 Windows「设置 → 系统 → 通知」中允许 Focus Space 发送通知。',
   macNotificationHint: '请在 macOS「系统设置 → 通知」中允许提醒。',
   unsupported: '此浏览器不支持桌面通知。',
   save: '保存', cancel: '取消', keep: '继续专注',

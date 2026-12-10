@@ -226,6 +226,9 @@ test('production web release supports IME, local backups and offline reload', {
   });
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addInitScript(() => window.addEventListener('beforeinstallprompt', event => {
+      if (event.isTrusted) { event.preventDefault(); event.stopImmediatePropagation(); }
+    }));
     const page = await context.newPage();
     const external = [];
     page.on('request', request => {
@@ -255,7 +258,16 @@ test('production web release supports IME, local backups and offline reload', {
     const dialog = page.getByRole('dialog');
     assert.equal(await dialog.getByText('Desktop experience', { exact: true }).count(), 0);
     assert.equal(await dialog.getByRole('button', { name: 'Open data folder', exact: true }).count(), 0);
-    await dialog.getByText('Install and use offline', { exact: true }).waitFor();
+    await dialog.getByRole('button', { name: 'Install Focus Space', exact: true }).click();
+    await dialog.getByText('Free to install. No account required.').waitFor();
+    await dialog.getByText(/Safari on macOS.*Add to Dock/).waitFor();
+    await page.evaluate(() => {
+      const event = new Event('beforeinstallprompt', { cancelable: true });
+      Object.assign(event, { prompt: async () => ({ outcome: 'accepted' }) });
+      window.dispatchEvent(event);
+    });
+    await dialog.getByRole('button', { name: 'Install Focus Space', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Install Focus Space', exact: true }).waitFor({ state: 'hidden' });
     const [backup] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Create backup', exact: true }).click()]);
     const { readFile } = await import('node:fs/promises');
     const text = await readFile(await backup.path(), 'utf8');
@@ -302,5 +314,13 @@ test('production web release supports IME, local backups and offline reload', {
     ]);
     assert.equal(JSON.parse(await readFile(await offlineBackup.path(), 'utf8')).history[0].task, '中文工作记录');
     assert.deepEqual(external, []);
+    const standalone = await browser.newContext();
+    await standalone.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+    const installedPage = await standalone.newPage();
+    await installedPage.goto(url);
+    await installedPage.getByRole('button', { name: 'Settings', exact: true }).click();
+    await installedPage.getByRole('dialog').getByText('Data & privacy').waitFor();
+    assert.equal(await installedPage.getByRole('button', { name: 'Install Focus Space', exact: true }).count(), 0);
+    await standalone.close();
   } finally { await browser.close(); }
 });

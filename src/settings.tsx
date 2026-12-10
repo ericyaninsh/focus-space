@@ -105,7 +105,7 @@ export function SettingsDialog({ data, current, t, onClose, onSave }: {
         <section className="settings-section">
           <h3 className="eyebrow">{t.notifications}</h3>
           <Switch label={t.sound} value={draft.sound} tap={() => void toggle('sound')} />
-          <Switch label={t.desktop} value={draft.desktop && status === 'granted'} hint={window.focusSpaceDesktop ? t.macNotificationHint : t[status]}
+          <Switch label={t.desktop} value={draft.desktop && status === 'granted'} hint={desktop ? (desktop.platform === 'win32' ? t.winNotificationHint : t.macNotificationHint) : t[status]}
             disabled={status === 'unsupported' || requesting} tap={() => void toggle('desktop')} />
         </section>
         <DataPanel data={data} onRestored={() => {

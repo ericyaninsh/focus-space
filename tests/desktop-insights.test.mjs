@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
 
-const bundle = path.resolve(process.env.FOCUS_SPACE_TEST_APP || 'outputs/Focus Space 1.2.2/Focus Space.app');
+const bundle = path.resolve(process.env.FOCUS_SPACE_TEST_APP || 'outputs/Focus Space 1.3.0/Focus Space.app');
 const key = 'focus-space.v1';
 const btn = (parent, name) => parent.getByRole('button', { name, exact: true });
 const saved = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);

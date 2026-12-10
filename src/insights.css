@@ -130,5 +130,5 @@ button.annual-cell:not(:disabled):hover { border-color: var(--ink); }
 }
 
 .web-install-help { color: var(--muted); font-size: 13px; margin: 10px 0; }
-.web-install-help summary { cursor: pointer; }
+.web-install-help ul { padding-inline-start: 20px; }
 .web-install-help p { margin-top: 6px; }

@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
 
-const bundle = path.resolve(process.env.FOCUS_SPACE_TEST_APP || 'outputs/Focus Space 1.2.2/Focus Space.app');
+const bundle = path.resolve(process.env.FOCUS_SPACE_TEST_APP || 'outputs/Focus Space 1.3.0/Focus Space.app');
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
 async function eventually(check, timeout = 5000) {
@@ -125,7 +125,10 @@ test('native tray, personalised popover and hidden owner use the same timer', { 
   }
 });
 
-test('desktop preferences, mini timer, Dock visibility and shortcuts in the packaged app', { timeout: 60_000 }, async t => {
+test('desktop preferences, mini timer, Dock visibility and shortcuts in the packaged app', {
+  timeout: 60_000,
+  skip: process.env.CI === 'true' && 'Requires an interactive macOS desktop and repeatable window focus.',
+}, async t => {
   const profile = await mkdtemp(path.resolve('work/desktop-options-'));
   const app = await electron.launch({
     executablePath: path.join(bundle, 'Contents/MacOS/Focus Space'),

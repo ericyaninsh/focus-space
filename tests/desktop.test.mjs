@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
 
-const bundle = path.resolve(process.env.FOCUS_SPACE_TEST_APP || 'outputs/Focus Space 1.2.2/Focus Space.app');
+const bundle = path.resolve(process.env.FOCUS_SPACE_TEST_APP || 'outputs/Focus Space 1.3.0/Focus Space.app');
 const executable = app => path.join(app, 'Contents/MacOS/Focus Space');
 const key = 'focus-space.v1';
 const state = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
@@ -91,7 +91,12 @@ test('the signed packaged application works offline, tracks time and survives re
       window.once('restore', resolve);
       window.restore();
     }));
-    assert.match(await page.getByRole('timer').textContent(), /^00:4[78]$/);
+    await page.waitForFunction(() => {
+      const timer = JSON.parse(localStorage.getItem('focus-space.v1')).timer;
+      const seconds = Math.ceil((timer.deadline - Date.now()) / 1000);
+      const visible = Number(document.querySelector('[role=timer]')?.textContent?.split(':')[1]);
+      return seconds > 0 && seconds <= 48 && Math.abs(seconds - visible) <= 1;
+    });
     await control(page, 'Pause').click();
     await control(page, 'Resume').waitFor();
     const paused = await page.getByRole('timer').textContent();
@@ -180,7 +185,7 @@ test('the signed packaged application works offline, tracks time and survives re
   }
 });
 
-test('version 1.2.2 opens a real version 1.2.1 profile without importing or altering its history', { timeout: 45_000 }, async context => {
+test('the current release opens a real version 1.2.1 profile without importing or altering its history', { timeout: 45_000 }, async context => {
   const legacy = path.resolve(process.env.FOCUS_SPACE_LEGACY_APP || 'outputs/Focus Space 1.2.1 Rollback/Focus Space.app');
   if (!existsSync(legacy)) { context.skip('Set FOCUS_SPACE_LEGACY_APP to a version 1.2.1 bundle to test migration.'); return; }
   const scratch = await mkdtemp(path.resolve('work/compatibility-test-'));

@@ -17,6 +17,7 @@ export type CompactAction = Extract<Action, { type: 'primary' | 'mode' | 'end' |
 declare global {
   interface Window {
     focusSpaceDesktop?: {
+      platform: 'darwin' | 'win32';
       showNotification(title: string, body: string): void;
       setTaskComposition(active: boolean): void;
       publish(projection: Projection): void;

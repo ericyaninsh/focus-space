@@ -2,6 +2,7 @@ const { app, globalShortcut } = require('electron');
 const { readFileSync, renameSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 
+const mac = process.platform === 'darwin';
 const actions = ['timer', 'window', 'mini'];
 const defaults = {
   menuBar: true, keepRunning: true, mini: false, menuOnly: false, login: false, hotkeys: false,
@@ -20,8 +21,8 @@ function validate(value) {
   if (actions.some(name => typeof value.keys?.[name] !== 'string' || !/^Control\+Alt\+(?:Shift\+)?[A-Z]$/.test(value.keys[name]))) return;
   if (value.hotkeys && new Set(actions.map(name => value.keys[name])).size !== actions.length) return;
   return {
-    menuBar: value.menuBar || value.menuOnly, keepRunning: value.keepRunning, mini: value.mini,
-    menuOnly: value.menuOnly, login: value.login, hotkeys: value.hotkeys,
+    menuBar: value.menuBar || (mac && value.menuOnly), keepRunning: value.keepRunning, mini: value.mini,
+    menuOnly: mac && value.menuOnly, login: mac && value.login, hotkeys: value.hotkeys,
     keys: Object.fromEntries(actions.map(name => [name, value.keys[name]])),
   };
 }

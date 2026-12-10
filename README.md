@@ -4,6 +4,8 @@ Focus Space is a bilingual focus timer and personal activity journal for the web
 
 [Open Focus Space on GitHub Pages](https://ericyaninsh.github.io/focus-space/).
 
+To install the web app, open **Settings → Data & privacy → Install Focus Space**. Chrome and Edge offer installation on macOS and Windows. Use **File → Add to Dock** in Safari on macOS Sonoma or later. Safari's web app uses separate storage; export and restore a backup to move existing records. See [installation and desktop testing release instructions](docs/desktop-release.md) in English and Simplified Chinese.
+
 ![Focus Space timer with an empty session history](docs/screenshots/timer.png)
 
 ## Features
@@ -32,6 +34,7 @@ Open [the local development preview](http://127.0.0.1:5173/).
 | `npm run preview:pages` | Serve the Pages build at [localhost:4173/focus-space/](http://127.0.0.1:4173/focus-space/) |
 | `npm run build:web` | Build the web app for a site served at the root path |
 | `npm run build:mac` | Build and ad-hoc sign the macOS app on the current Mac architecture |
+| `npm run build:desktop` | Build the bundled desktop app on macOS or Windows x64 |
 
 For browser tests, run `npx playwright install chromium`, leave the Pages preview running, then run:
 

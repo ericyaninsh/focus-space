@@ -22,6 +22,7 @@ if (surface) {
   });
 } else {
   contextBridge.exposeInMainWorld('focusSpaceDesktop', {
+    platform: process.platform,
     showNotification: (title, body) => ipcRenderer.send('focus-space:notify', title, body),
     setTaskComposition: active => ipcRenderer.send('focus-space:task-composition', active),
     publish: projection => ipcRenderer.send('focus-space:publish', projection),

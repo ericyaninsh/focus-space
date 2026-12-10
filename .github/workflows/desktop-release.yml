@@ -1,0 +1,114 @@
+name: Prepare desktop testing release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-testing-release
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main' && github.repository == 'ericyaninsh/focus-space'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.draft.outputs.tag }}
+      version: ${{ steps.draft.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create or verify the draft
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          tag="v${version}-desktop-test.${GITHUB_RUN_NUMBER}"
+          if release=$(gh release view "$tag" --json isDraft,targetCommitish 2>/dev/null); then
+            jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha' <<<"$release"
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease \
+              --title "Focus Space ${version} desktop testing release" --notes-file docs/desktop-release.md
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: draft
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            platform: macos-arm64
+            arch: arm64
+          - runner: macos-15-intel
+            platform: macos-x64
+            arch: x64
+          - runner: windows-2025
+            platform: windows-x64
+            arch: x64
+    env:
+      RELEASE_TAG: ${{ needs.draft.outputs.tag }}
+      RELEASE_VERSION: ${{ needs.draft.outputs.version }}
+      FOCUS_SPACE_ARCH: ${{ matrix.arch }}
+      FOCUS_SPACE_OUTPUT_DIR: outputs/desktop-package
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:desktop
+      - name: Test and ZIP macOS app
+        if: runner.os == 'macOS'
+        env:
+          FOCUS_SPACE_TEST_APP: outputs/desktop-package/Focus Space.app
+          RELEASE_PLATFORM: ${{ matrix.platform }}
+        run: |
+          npm run test:mac
+          mkdir -p outputs/desktop-release
+          ditto -c -k --sequesterRsrc --keepParent "$FOCUS_SPACE_TEST_APP" \
+            "outputs/desktop-release/Focus-Space-${RELEASE_VERSION}-${RELEASE_PLATFORM}.zip"
+      - name: Compile, install and test the Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $source = (Resolve-Path 'outputs/desktop-package/Focus Space-win32-x64').Path
+          $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          $iscc = if ($compiler) { $compiler.Source } else { "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc "/DAppVersion=$env:RELEASE_VERSION" "/DSourceDir=$source" 'desktop/windows.iss'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $setup = (Resolve-Path "outputs/desktop-release/Focus-Space-$env:RELEASE_VERSION-windows-x64-setup.exe").Path
+          $install = Join-Path $env:RUNNER_TEMP 'Focus Space test install'
+          $result = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$install`"" -Wait -PassThru
+          if ($result.ExitCode -ne 0) { exit $result.ExitCode }
+          $env:FOCUS_SPACE_TEST_EXE = Join-Path $install 'Focus Space.exe'
+          node --test tests/desktop-windows-smoke.test.mjs
+          exit $LASTEXITCODE
+      - name: Checksum and upload to draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$RELEASE_TAG" --json isDraft,targetCommitish \
+            --jq ".isDraft and .targetCommitish == \"$GITHUB_SHA\"" | grep -Fx true
+          cd outputs/desktop-release
+          for package in Focus-Space-*; do
+            node -e 'const { createReadStream } = require("node:fs"); const { createHash } = require("node:crypto"); const file = process.argv[1]; const hash = createHash("sha256"); hash.on("finish", () => console.log(hash.digest("hex") + "  " + file)); createReadStream(file).pipe(hash);' "$package" > "$package.sha256"
+            gh release upload "$RELEASE_TAG" "$package" "$package.sha256" --clobber
+          done

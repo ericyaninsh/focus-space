@@ -10,10 +10,12 @@ const root = path.resolve(import.meta.dirname, '..');
 const electronVersion = '45.6.1';
 const name = 'Focus Space';
 const appBundleId = 'app.focusspace.desktop';
-const arch = process.arch;
+const platform = process.platform;
+const mac = platform === 'darwin';
+const arch = process.env.FOCUS_SPACE_ARCH ?? process.arch;
 const { version } = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
-if (process.platform !== 'darwin' || !['arm64', 'x64'].includes(arch)) {
-  throw new Error('Build the desktop app on an Apple silicon or Intel Mac with a matching Node.js runtime.');
+if (!(mac && ['arm64', 'x64'].includes(arch)) && !(platform === 'win32' && arch === 'x64')) {
+  throw new Error('Build with macOS (arm64 or x64), or Windows x64.');
 }
 
 const work = path.join(root, 'work');
@@ -22,10 +24,10 @@ await mkdir(work, { recursive: true });
 await mkdir(outputs, { recursive: true });
 const staging = await mkdtemp(path.join(work, 'package-'));
 const source = path.join(staging, 'source');
-const previous = path.join(staging, 'previous.app');
-const target = path.join(outputs, name + '.app');
+const previous = path.join(staging, 'previous');
+const target = path.join(outputs, mac ? name + '.app' : name + '-win32-' + arch);
 const cache = path.join(work, 'electron-cache');
-const zipName = `electron-v${electronVersion}-darwin-${arch}.zip`;
+const zipName = `electron-v${electronVersion}-${platform}-${arch}.zip`;
 const zip = path.join(cache, zipName);
 
 async function verifiedCache() {
@@ -45,6 +47,7 @@ try {
     copyFile(path.join(import.meta.dirname, 'main.cjs'), path.join(source, 'main.cjs')),
     ...['preload.cjs', 'surfaces.cjs', 'ipc-schema.cjs', 'experience.cjs'].map(file =>
       copyFile(path.join(import.meta.dirname, file), path.join(source, file))),
+    copyFile(path.join(root, 'web/static/pwa/icon-192.png'), path.join(source, 'app-icon.png')),
     cp(path.join(import.meta.dirname, 'status-icons'), path.join(source, 'status-icons'), { recursive: true }),
     cp(path.join(root, 'dist'), path.join(source, 'web'), {
       recursive: true, filter: entry => !path.basename(entry).startsWith('export-focus-space.'),
@@ -61,14 +64,16 @@ try {
     writeFile(path.join(source, 'THIRD-PARTY-LICENSES.txt'), await thirdPartyNotices()),
   ]);
   const [bundle] = await packager({
-    dir: source, out: path.join(staging, 'release'), name, platform: 'darwin', arch, electronVersion,
+    dir: source, out: path.join(staging, 'release'), name, platform, arch, electronVersion,
     electronZipDir: await verifiedCache(), prune: false, asar: true, appBundleId,
     appCategoryType: 'public.app-category.productivity', appVersion: version,
-    icon: path.join(import.meta.dirname, 'icon.icns'),
+    icon: path.join(import.meta.dirname, mac ? 'icon.icns' : 'icon.ico'),
   });
-  const built = path.join(bundle, name + '.app');
-  execFileSync('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', built], { stdio: 'inherit' });
-  execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', built], { stdio: 'inherit' });
+  const built = mac ? path.join(bundle, name + '.app') : bundle;
+  if (mac) {
+    execFileSync('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', built], { stdio: 'inherit' });
+    execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', built], { stdio: 'inherit' });
+  }
   if (existsSync(target)) await rename(target, previous);
   try {
     await rename(built, target);
