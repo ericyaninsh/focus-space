@@ -10,6 +10,8 @@ These packages bundle Electron and run offline. They share the existing Focus Sp
 
 On Windows, the tray keeps a timer running after the window closes when the tray and background setting are both enabled. The tray menu includes Quit. Enable OS notifications to receive a completion alert. App alerts require the desktop app to be running.
 
+The Windows setup wizard uses English when the build's Inno Setup installation lacks Simplified Chinese messages. The Focus Space app itself supports both languages.
+
 ## 中文安装说明
 
 - **网页应用，推荐**。打开 [Focus Space](https://ericyaninsh.github.io/focus-space/)，进入「设置 → 数据与隐私 → 安装 Focus Space」。Chrome 和 Edge 也可从浏览器菜单安装。macOS Sonoma 或更新版本的 Safari 可选「文件 → 添加到程序坞」。Safari 安装后的应用有独立数据空间，可通过 JSON 备份迁移记录。
@@ -17,6 +19,8 @@ On Windows, the tray keeps a timer running after the window closes when the tray
 - **Windows x64 测试版**。核对安装程序的 SHA-256 后运行，再从「开始」菜单打开 Focus Space。安装在当前用户下，无需 Node.js。安装文件未签名，SmartScreen 可能警告或阻止。保留系统安全设置。如安装受阻，请使用网页应用。
 
 在 Windows 中，同时启用系统托盘和「关闭窗口后继续计时」即可在后台计时。可从托盘菜单退出。计时结束通知需要在系统设置中允许，完全退出后无法发送。
+
+如果构建环境缺少简体中文安装向导语言包，Windows 安装向导会显示英文。安装后的 Focus Space 仍可在中文和英文之间切换。
 
 ## Maintainer checklist
 

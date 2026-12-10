@@ -45,7 +45,7 @@ test('the signed packaged application works offline, tracks time and survives re
     await page.screenshot({ path: 'work/qa/desktop-app-en.png' });
     assert.deepEqual(external, []);
 
-    await app.evaluate(({ Notification, BrowserWindow }) => {
+    await app.evaluate(({ Notification, BrowserWindow, screen }) => {
       globalThis.testNotices = [];
       const show = Notification.prototype.show;
       Notification.prototype.show = function () {
@@ -55,7 +55,12 @@ test('the signed packaged application works offline, tracks time and survives re
         this.on('failed', (_event, reason) => { result.failure = reason; });
         return show.call(this);
       };
-      BrowserWindow.getAllWindows()[0].setBounds({ x: 60, y: 68, width: 1000, height: 740 });
+      const window = BrowserWindow.getAllWindows()[0];
+      const { workArea } = screen.getDisplayMatching(window.getBounds());
+      window.setBounds({
+        x: workArea.x + 12, y: workArea.y + 12,
+        width: Math.min(1000, workArea.width - 24), height: Math.min(740, workArea.height - 24),
+      });
     });
 
     await control(page, 'Settings').click();
@@ -161,6 +166,7 @@ test('the signed packaged application works offline, tracks time and survives re
     await control(page, '开始专注').click();
     await control(page, '暂停').waitFor();
     const beforeQuit = await state(page);
+    const beforeQuitBounds = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getNormalBounds());
     assert.deepEqual(errors, []);
     await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1 }); });
     await app.close();
@@ -179,7 +185,7 @@ test('the signed packaged application works offline, tracks time and survives re
     assert.equal(persisted.timer.deadline, beforeQuit.timer.deadline);
     assert.deepEqual(persisted.history, beforeQuit.history);
     const bounds = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getNormalBounds());
-    assert.deepEqual(bounds, { x: 60, y: 68, width: 1000, height: 740 });
+    assert.deepEqual(bounds, beforeQuitBounds);
   } finally {
     await app?.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1 }); }).catch(() => {});
     await app?.close();
