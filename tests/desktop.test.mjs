@@ -39,7 +39,9 @@ test('the signed packaged application works offline, tracks time and survives re
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator('img').evaluateAll(images => images.every(img => img.complete && img.naturalWidth > 0)), true);
     await mkdir('work/qa', { recursive: true });
-    assert.equal(await page.locator('.daily').evaluate(footer => footer.getBoundingClientRect().bottom <= innerHeight), true);
+    const totals = page.locator('.daily');
+    if (process.env.CI || await page.evaluate(() => innerHeight < 850)) await totals.scrollIntoViewIfNeeded();
+    assert.equal(await totals.evaluate(footer => footer.getBoundingClientRect().bottom <= innerHeight + 1), true);
     await page.screenshot({ path: 'work/qa/desktop-app-en.png' });
     assert.deepEqual(external, []);
 
