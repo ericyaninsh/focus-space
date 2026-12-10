@@ -52,7 +52,10 @@ try {
     cp(path.join(root, 'dist'), path.join(source, 'web'), {
       recursive: true, filter: entry => !path.basename(entry).startsWith('export-focus-space.'),
     }),
-    writeFile(path.join(source, 'package.json'), JSON.stringify({ name: 'focus-space', productName: name, version, main: 'main.cjs' })),
+    writeFile(path.join(source, 'package.json'), JSON.stringify({
+      name: 'focus-space', productName: name, version, main: 'main.cjs',
+      author: 'Focus Space', description: 'Focus timer and personal insights',
+    })),
   ]);
   const packagedWeb = path.join(source, 'web');
   const fontSource = path.join(import.meta.dirname, 'fonts');

@@ -30,9 +30,16 @@ jobs:
         run: |
           version=$(node -p 'require("./package.json").version')
           [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
-          tag="v${version}-desktop-test.${GITHUB_RUN_NUMBER}"
-          if release=$(gh release view "$tag" --json isDraft,targetCommitish 2>/dev/null); then
-            jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha' <<<"$release"
+          tag="v${version}-desktop-test.1"
+          if release=$(gh release view "$tag" --json databaseId,isDraft,targetCommitish 2>/dev/null); then
+            jq -e '.isDraft' <<<"$release"
+            previous=$(jq -r '.targetCommitish' <<<"$release")
+            if [[ "$previous" != "$GITHUB_SHA" ]]; then
+              [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
+              gh api "repos/$GITHUB_REPOSITORY/compare/$previous...$GITHUB_SHA" --jq '.status' | grep -Fx ahead
+              id=$(jq -r '.databaseId' <<<"$release")
+              gh api "repos/$GITHUB_REPOSITORY/releases/$id" --method PATCH -f "target_commitish=$GITHUB_SHA" --jq '.draft' | grep -Fx true
+            fi
           else
             gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease \
               --title "Focus Space ${version} desktop testing release" --notes-file docs/desktop-release.md
