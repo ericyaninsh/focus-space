@@ -18,6 +18,7 @@ jobs:
       contents: write
     outputs:
       tag: ${{ steps.draft.outputs.tag }}
+      id: ${{ steps.draft.outputs.id }}
       version: ${{ steps.draft.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,20 +32,26 @@ jobs:
           version=$(node -p 'require("./package.json").version')
           [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
           tag="v${version}-desktop-test.1"
-          if release=$(gh release view "$tag" --json databaseId,isDraft,targetCommitish 2>/dev/null); then
-            jq -e '.isDraft' <<<"$release"
-            previous=$(jq -r '.targetCommitish' <<<"$release")
+          title="Focus Space ${version} desktop testing release"
+          releases="repos/$GITHUB_REPOSITORY/releases"
+          release=$(gh api "$releases?per_page=100" | jq -c --arg tag "$tag" --arg title "$title" \
+            '((map(select(.tag_name == $tag)) | first) // (map(select(.draft and .name == $title)) | first)) // empty')
+          if [[ -n "$release" ]]; then
+            jq -e '.draft' <<<"$release"
+            id=$(jq -r '.id' <<<"$release")
+            previous=$(jq -r '.target_commitish' <<<"$release")
             if [[ "$previous" != "$GITHUB_SHA" ]]; then
               [[ "$previous" =~ ^[a-f0-9]{40}$ ]]
               gh api "repos/$GITHUB_REPOSITORY/compare/$previous...$GITHUB_SHA" --jq '.status' | grep -Fx ahead
-              id=$(jq -r '.databaseId' <<<"$release")
-              gh api "repos/$GITHUB_REPOSITORY/releases/$id" --method PATCH -f "target_commitish=$GITHUB_SHA" --jq '.draft' | grep -Fx true
             fi
+            gh api "$releases/$id" --method PATCH -f "tag_name=$tag" -f "target_commitish=$GITHUB_SHA" \
+              -F 'body=@docs/desktop-release.md' --jq '.draft' | grep -Fx true
           else
-            gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease \
-              --title "Focus Space ${version} desktop testing release" --notes-file docs/desktop-release.md
+            id=$(gh api "$releases" --method POST -f "tag_name=$tag" -f "target_commitish=$GITHUB_SHA" \
+              -F draft=true -F prerelease=true -f "name=$title" -F 'body=@docs/desktop-release.md' --jq '.id')
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   package:
@@ -67,6 +74,7 @@ jobs:
             arch: x64
     env:
       RELEASE_TAG: ${{ needs.draft.outputs.tag }}
+      RELEASE_ID: ${{ needs.draft.outputs.id }}
       RELEASE_VERSION: ${{ needs.draft.outputs.version }}
       FOCUS_SPACE_ARCH: ${{ matrix.arch }}
       FOCUS_SPACE_OUTPUT_DIR: outputs/desktop-package
@@ -112,8 +120,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$RELEASE_TAG" --json isDraft,targetCommitish \
-            --jq ".isDraft and .targetCommitish == \"$GITHUB_SHA\"" | grep -Fx true
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            --jq ".draft and .target_commitish == \"$GITHUB_SHA\" and .tag_name == \"$RELEASE_TAG\"" | grep -Fx true
           cd outputs/desktop-release
           for package in Focus-Space-*; do
             node -e 'const { createReadStream } = require("node:fs"); const { createHash } = require("node:crypto"); const file = process.argv[1]; const hash = createHash("sha256"); hash.on("finish", () => console.log(hash.digest("hex") + "  " + file)); createReadStream(file).pipe(hash);' "$package" > "$package.sha256"
